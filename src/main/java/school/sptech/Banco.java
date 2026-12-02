@@ -1,21 +1,28 @@
 package school.sptech;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class Banco {
+    private Long id;
     private String nome;
     private List<Conta> contas;
 
     public Banco(String nome) {
-        this.nome = nome;
+        if (nome == null || nome.isBlank()) {
+            throw new IllegalArgumentException("Nome do banco é obrigatório.");
+        }
+        this.nome = nome.trim();
         this.contas = new ArrayList<>();
     }
 
-    public void adicionarConta(Conta conta) {
+    public boolean adicionarConta(Conta conta) {
         if (conta != null && buscarConta(conta.getNumero()) == null) {
             contas.add(conta);
+            return true;
         }
+        return false;
     }
 
     public Conta buscarConta(int numero) {
@@ -27,12 +34,16 @@ public class Banco {
         return null;
     }
 
-    public void exibirBalancoTotal() {
+    public double calcularBalancoTotal() {
         double total = 0.0;
         for (Conta c : contas) {
             total += c.getSaldo();
         }
-        System.out.printf("=== Balanço Total (%s): R$ %.2f ===%n", this.nome, total);
+        return total;
+    }
+
+    public void exibirBalancoTotal() {
+        System.out.printf("=== Balanço Total (%s): R$ %.2f ===%n", this.nome, calcularBalancoTotal());
     }
 
     public void listarContas() {
@@ -40,5 +51,21 @@ public class Banco {
         for (Conta c : contas) {
             c.imprimirExtrato();
         }
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getNome() {
+        return nome;
+    }
+
+    public List<Conta> getContas() {
+        return Collections.unmodifiableList(contas);
     }
 }

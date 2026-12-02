@@ -5,6 +5,12 @@ public class ContaPoupanca extends Conta {
 
     public ContaPoupanca(int numero, Cliente titular, double saldoInicial, double taxaRendimento) {
         super(numero, titular, saldoInicial);
+        if (saldoInicial < 0) {
+            throw new IllegalArgumentException("Saldo inicial da poupança não pode ser negativo.");
+        }
+        if (taxaRendimento < 0) {
+            throw new IllegalArgumentException("Taxa de rendimento não pode ser negativa.");
+        }
         this.taxaRendimento = taxaRendimento;
     }
 
@@ -25,12 +31,19 @@ public class ContaPoupanca extends Conta {
         return false;
     }
 
-    public void aplicarRendimento() {
+    public double aplicarRendimento() {
         if (this.saldo > 0) {
             double rendimento = this.saldo * this.taxaRendimento;
             this.saldo += rendimento;
             System.out.printf("Rendimento de R$ %.2f aplicado na CP %d.%n", rendimento, getNumero());
+            return rendimento;
         }
+        return 0.0;
+    }
+
+    @Override
+    public TipoConta getTipoConta() {
+        return TipoConta.POUPANCA;
     }
 
     @Override

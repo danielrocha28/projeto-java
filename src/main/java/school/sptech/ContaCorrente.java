@@ -1,11 +1,17 @@
 package school.sptech;
 
 public class ContaCorrente extends Conta {
+    public static final double TAXA_SAQUE = 2.50;
     private double limiteChequeEspecial;
-    private static final double TAXA_SAQUE = 2.50;
 
     public ContaCorrente(int numero, Cliente titular, double saldoInicial, double limiteChequeEspecial) {
         super(numero, titular, saldoInicial);
+        if (limiteChequeEspecial < 0) {
+            throw new IllegalArgumentException("Limite de cheque especial não pode ser negativo.");
+        }
+        if (saldoInicial < -limiteChequeEspecial) {
+            throw new IllegalArgumentException("Saldo inicial não pode ultrapassar o limite do cheque especial.");
+        }
         this.limiteChequeEspecial = limiteChequeEspecial;
     }
 
@@ -25,6 +31,11 @@ public class ContaCorrente extends Conta {
 
         System.out.printf("Saldo e limite insuficientes na CC %d.%n", getNumero());
         return false;
+    }
+
+    @Override
+    public TipoConta getTipoConta() {
+        return TipoConta.CORRENTE;
     }
 
     @Override

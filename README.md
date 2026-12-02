@@ -216,12 +216,31 @@ O construtor `Banco(String nome)` inicializa `nome` e instancia `contas` como `n
 
 ## Classe `Main`
 
-Classe executável (`main(String[] args)`) que demonstra o funcionamento do sistema:
+Classe executável (`main(String[] args)`) que utiliza `BancoService` para demonstrar o funcionamento integrado ao MySQL:
 
-- Instancia um `Banco` (`"Banco Digital"`) e três objetos `Cliente` (`Ana Silva`, `Carlos Souza` e `Lucas Silva`).
-- Cria uma `ContaCorrente` (`1001`), uma `ContaPoupanca` (`2001`) e uma `ContaMenorIdade` (`3001`, com `Ana Silva` como responsável) e as adiciona ao banco.
-- Executa operações de depósito, saque (incluindo tentativas bloqueadas por limite na `ContaMenorIdade`), aplicação de rendimento e transferência entre contas.
-- Ao final, chama `banco.listarContas()` e `banco.exibirBalancoTotal()`.
+- Inicializa o schema (`banco_digital`) e carrega/cria o `Banco` (`"Banco Digital"`).
+- Sincroniza os três objetos `Cliente` (`Ana Silva`, `Carlos Souza` e `Lucas Silva`) e as contas (`1001`, `2001`, `3001`).
+- Executa depósitos, saques (incluindo bloqueios por limite na `ContaMenorIdade`), rendimento e transferência entre contas com persistência transacional no MySQL.
+- Recarrega o banco diretamente do MySQL e exibe os extratos, o balanço total e as últimas transações registradas na tabela `transacao`.
+
+---
+
+## Persistência em MySQL (`db`, `dao` e `service`)
+
+- **Dependência (`pom.xml`)**: `com.mysql:mysql-connector-j:9.0.0`.
+- **Configuração (`src/main/resources/db.properties`)**:
+  - Define `db.url`, `db.user` e `db.password` (também sobrescrevíveis pelas variáveis de ambiente `DB_URL`, `DB_USER` e `DB_PASSWORD`).
+  - A URL padrão usa `createDatabaseIfNotExist=true` para criar automaticamente o schema `banco_digital`.
+- **Schema SQL (`src/main/resources/schema.sql`)**:
+  - `banco`: armazena bancos (`id`, `nome` único).
+  - `cliente`: armazena clientes (`id`, `nome`, `cpf` único).
+  - `conta`: armazena contas (`numero` único, `banco_id`, `titular_id`, `responsavel_id`, `tipo_conta`, `saldo`, `limite_cheque_especial`, `taxa_rendimento`).
+  - `transacao`: histórico de operações (`DEPOSITO`, `SAQUE`, `TRANSFERENCIA`, `RENDIMENTO`, `valor`, `taxa`, `descricao`, `data_hora`).
+- **Camada de infraestrutura e serviço**:
+  - `school.sptech.db.ConnectionFactory`: lê `db.properties`/variáveis de ambiente e abre conexões JDBC.
+  - `school.sptech.db.SchemaInitializer`: executa `schema.sql` automaticamente ao iniciar.
+  - `school.sptech.dao.*` (`BancoDao`, `ClienteDao`, `ContaDao`, `TransacaoDao`): consultas e gravações parametrizadas com `PreparedStatement` e reconstrução polimórfica via `TipoConta`.
+  - `school.sptech.service.BancoService`: orquestra operações usando transações JDBC (`setAutoCommit(false)`, `commit()`, `rollback()`) garantindo atomicidade entre saldo e histórico (com rollback em memória em caso de falha de SQL).
 
 ---
 
@@ -229,4 +248,8 @@ Classe executável (`main(String[] args)`) que demonstra o funcionamento do sist
 
 - **Grupo / Artefato Maven (`pom.xml`)**: `school.sptech:projeto-java:1.0-SNAPSHOT`
 - **Versão do Java**: `25` (`UTF-8`)
-- **Pacote principal**: `src/main/java/school/sptech/`
+- **Pacotes**:
+  - `school.sptech` (domínio e `Main`)
+  - `school.sptech.db` (conexão e inicialização de schema)
+  - `school.sptech.dao` (persistência JDBC)
+  - `school.sptech.service` (regras transacionais)
